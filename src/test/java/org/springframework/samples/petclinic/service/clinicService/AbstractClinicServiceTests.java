@@ -17,6 +17,7 @@ package org.springframework.samples.petclinic.service.clinicService;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.samples.petclinic.model.*;
 import org.springframework.samples.petclinic.service.ClinicService;
 import org.springframework.samples.petclinic.util.EntityUtils;
@@ -58,10 +59,10 @@ abstract class AbstractClinicServiceTests {
 
     @Test
     void shouldFindOwnersByLastName() {
-        Collection<Owner> owners = this.clinicService.findOwnerByLastName("Davis");
+        Collection<Owner> owners = this.clinicService.findOwnerByLastName("Davis", PageRequest.of(0, 10));
         assertThat(owners.size()).isEqualTo(2);
 
-        owners = this.clinicService.findOwnerByLastName("Daviss");
+        owners = this.clinicService.findOwnerByLastName("Daviss", PageRequest.of(0, 10));
         assertThat(owners.isEmpty()).isTrue();
     }
 
@@ -77,7 +78,7 @@ abstract class AbstractClinicServiceTests {
     @Test
     @Transactional
     void shouldInsertOwner() {
-        Collection<Owner> owners = this.clinicService.findOwnerByLastName("Schultz");
+        Collection<Owner> owners = this.clinicService.findOwnerByLastName("Schultz", PageRequest.of(0, 10));
         int found = owners.size();
 
         Owner owner = new Owner();
@@ -89,7 +90,7 @@ abstract class AbstractClinicServiceTests {
         this.clinicService.saveOwner(owner);
         assertThat(owner.getId().longValue()).isNotEqualTo(0);
         assertThat(owner.getPet("null value")).isNull();
-        owners = this.clinicService.findOwnerByLastName("Schultz");
+        owners = this.clinicService.findOwnerByLastName("Schultz", PageRequest.of(0, 10));
         assertThat(owners.size()).isEqualTo(found + 1);
     }
 

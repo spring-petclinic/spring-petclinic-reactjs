@@ -23,6 +23,9 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.orm.ObjectRetrievalFailureException;
 import org.springframework.samples.petclinic.model.Owner;
 import org.springframework.samples.petclinic.model.Pet;
@@ -140,11 +143,11 @@ public class ClinicServiceImpl implements ClinicService {
 		vetRepository.delete(vet);
 	}
 
-	@Override
-	@Transactional(readOnly = true)
-	public Collection<Owner> findAllOwners() throws DataAccessException {
-		return ownerRepository.findAll();
-	}
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Owner> findAllOwners() {
+        return ownerRepository.findAll(pageable);
+    }
 
 	@Override
 	@Transactional
@@ -272,11 +275,11 @@ public class ClinicServiceImpl implements ClinicService {
 
 	}
 
-	@Override
-	@Transactional(readOnly = true)
-	public Collection<Owner> findOwnerByLastName(String lastName) throws DataAccessException {
-		return ownerRepository.findByLastName(lastName);
-	}
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Owner> findOwnerByLastName(String lastName, PageRequest pageRequest) {
+        return ownerRepository.findByLastNameStartingWith(lastName, pageable);
+    }
 
 	@Override
 	@Transactional(readOnly = true)

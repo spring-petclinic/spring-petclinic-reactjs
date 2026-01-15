@@ -16,6 +16,10 @@
 
 package org.springframework.samples.petclinic.rest.controller;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,9 +40,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import jakarta.transaction.Transactional;
-
-import java.util.Collection;
-import java.util.List;
 
 /**
  * @author Vitaliy Fedoriv
@@ -69,17 +70,21 @@ public class OwnerRestController implements OwnersApi {
 
     @PreAuthorize("hasRole(@roles.OWNER_ADMIN)")
     @Override
-    public ResponseEntity<List<OwnerDto>> listOwners(String lastName) {
-        Collection<Owner> owners;
+    public ResponseEntity<Page<OwnerDto>> listOwners(
+        String lastName,
+        @PageableDefault(size = 10, sort = "lastName") Pageable pageable) {
+
+        Page<Owner> owners;
+
         if (lastName != null) {
-            owners = this.clinicService.findOwnerByLastName(lastName);
+            owners = clinicService.findOwnerByLastName(lastName, PageRequest.of(0, 10));
         } else {
-            owners = this.clinicService.findAllOwners();
+            owners = clinicService.findAllOwners();
         }
-        if (owners.isEmpty()) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
-        return new ResponseEntity<>(ownerMapper.toOwnerDtoCollection(owners), HttpStatus.OK);
+
+        return ResponseEntity.ok(
+            owners.map(ownerMapper::toOwnerDto)
+        );
     }
 
     @PreAuthorize("hasRole(@roles.OWNER_ADMIN)")

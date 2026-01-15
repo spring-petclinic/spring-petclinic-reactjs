@@ -19,6 +19,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.namedparam.BeanPropertySqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -192,5 +195,58 @@ public class JdbcOwnerRepositoryImpl implements OwnerRepository {
         this.namedParameterJdbcTemplate.update("DELETE FROM owners WHERE id=:id", owner_params);
 	}
 
+    @Override
+    public Page<Owner> findAll(Pageable pageable) {
+        String sql = "SELECT id, first_name, last_name, address, city, telephone " +
+            "FROM owners ORDER BY last_name LIMIT :limit OFFSET :offset";
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("limit", pageable.getPageSize());
+        params.put("offset", pageable.getOffset());
+
+        List<Owner> owners = namedParameterJdbcTemplate.query(
+            sql,
+            params,
+            BeanPropertyRowMapper.newInstance(Owner.class)
+        );
+
+        owners.forEach(this::loadPetsAndVisits);
+
+        Long total = namedParameterJdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM owners",
+            new HashMap<>(),
+            Long.class
+        );
+
+        return new PageImpl<>(owners, pageable, total);
+    }
+
+    @Override
+    public Page<Owner> findByLastNameStartingWith(String lastName, Pageable pageable) {
+        String sql = "SELECT id, first_name, last_name, address, city, telephone " +
+            "FROM owners WHERE last_name LIKE :lastName " +
+            "ORDER BY last_name LIMIT :limit OFFSET :offset";
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("lastName", lastName + "%");
+        params.put("limit", pageable.getPageSize());
+        params.put("offset", pageable.getOffset());
+
+        List<Owner> owners = namedParameterJdbcTemplate.query(
+            sql,
+            params,
+            BeanPropertyRowMapper.newInstance(Owner.class)
+        );
+
+        owners.forEach(this::loadPetsAndVisits);
+
+        Long total = namedParameterJdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM owners WHERE last_name LIKE :lastName",
+            Map.of("lastName", lastName + "%"),
+            Long.class
+        );
+
+        return new PageImpl<>(owners, pageable, total);
+    }
 
 }

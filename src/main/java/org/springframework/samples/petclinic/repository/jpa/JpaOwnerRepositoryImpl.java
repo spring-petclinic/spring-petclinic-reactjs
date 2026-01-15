@@ -16,6 +16,7 @@
 package org.springframework.samples.petclinic.repository.jpa;
 
 import java.util.Collection;
+import java.util.List;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -23,6 +24,9 @@ import jakarta.persistence.Query;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.orm.hibernate5.support.OpenSessionInViewFilter;
 import org.springframework.samples.petclinic.model.Owner;
 import org.springframework.samples.petclinic.repository.OwnerRepository;
@@ -92,5 +96,43 @@ public class JpaOwnerRepositoryImpl implements OwnerRepository {
 	public void delete(Owner owner) throws DataAccessException {
 		this.em.remove(this.em.contains(owner) ? owner : this.em.merge(owner));
 	}
+
+    @Override
+    public Page<Owner> findAll(Pageable pageable) {
+        Query query = em.createQuery(
+            "SELECT owner FROM Owner owner", Owner.class
+        );
+        query.setFirstResult((int) pageable.getOffset());
+        query.setMaxResults(pageable.getPageSize());
+
+        List<Owner> owners = query.getResultList();
+
+        Long total = em.createQuery(
+            "SELECT COUNT(owner) FROM Owner owner", Long.class
+        ).getSingleResult();
+
+        return new PageImpl<>(owners, pageable, total);
+    }
+
+    @Override
+    public Page<Owner> findByLastNameStartingWith(String lastName, Pageable pageable) {
+        Query query = em.createQuery(
+            "SELECT owner FROM Owner owner WHERE owner.lastName LIKE :lastName",
+            Owner.class
+        );
+        query.setParameter("lastName", lastName + "%");
+        query.setFirstResult((int) pageable.getOffset());
+        query.setMaxResults(pageable.getPageSize());
+
+        List<Owner> owners = query.getResultList();
+
+        Long total = em.createQuery(
+                "SELECT COUNT(owner) FROM Owner owner WHERE owner.lastName LIKE :lastName",
+                Long.class
+            ).setParameter("lastName", lastName + "%")
+            .getSingleResult();
+
+        return new PageImpl<>(owners, pageable, total);
+    }
 
 }
