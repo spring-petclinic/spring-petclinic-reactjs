@@ -18,8 +18,6 @@ package org.springframework.samples.petclinic.repository;
 import java.util.Collection;
 
 import org.springframework.dao.DataAccessException;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.samples.petclinic.model.BaseEntity;
 import org.springframework.samples.petclinic.model.Owner;
 
@@ -69,7 +67,7 @@ public interface OwnerRepository {
      * @return a <code>Collection</code> of <code>Owner</code>s (or an empty <code>Collection</code> if none
      * found)
      */
-//	Collection<Owner> findAll() throws DataAccessException;
+    Collection<Owner> findAll() throws DataAccessException;
 
     /**
      * Delete an <code>Owner</code> to the data store by <code>Owner</code>.
@@ -77,9 +75,7 @@ public interface OwnerRepository {
      * @param owner the <code>Owner</code> to delete
      *
      */
-	void delete(Owner owner) throws DataAccessException;
+    void delete(Owner owner) throws DataAccessException;
 
-    Page<Owner> findAll(Pageable pageable);
 
-    Page<Owner> findByLastNameStartingWith(String lastName, Pageable pageable);
 }

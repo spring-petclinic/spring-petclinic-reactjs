@@ -19,9 +19,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.namedparam.BeanPropertySqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -161,92 +158,39 @@ public class JdbcOwnerRepositoryImpl implements OwnerRepository {
         }
     }
 
-	@Override
-	public Collection<Owner> findAll() throws DataAccessException {
-		List<Owner> owners = this.namedParameterJdbcTemplate.query(
-	            "SELECT id, first_name, last_name, address, city, telephone FROM owners",
-	            new HashMap<String, Object>(),
-	            BeanPropertyRowMapper.newInstance(Owner.class));
-		for (Owner owner : owners) {
+    @Override
+    public Collection<Owner> findAll() throws DataAccessException {
+        List<Owner> owners = this.namedParameterJdbcTemplate.query(
+            "SELECT id, first_name, last_name, address, city, telephone FROM owners",
+            new HashMap<String, Object>(),
+            BeanPropertyRowMapper.newInstance(Owner.class));
+        for (Owner owner : owners) {
             loadPetsAndVisits(owner);
         }
-	    return owners;
-	}
+        return owners;
+    }
 
-	@Override
-	@Transactional
-	public void delete(Owner owner) throws DataAccessException {
-		Map<String, Object> owner_params = new HashMap<>();
-		owner_params.put("id", owner.getId());
+    @Override
+    @Transactional
+    public void delete(Owner owner) throws DataAccessException {
+        Map<String, Object> owner_params = new HashMap<>();
+        owner_params.put("id", owner.getId());
         List<Pet> pets = owner.getPets();
         // cascade delete pets
         for (Pet pet : pets){
-        	Map<String, Object> pet_params = new HashMap<>();
-        	pet_params.put("id", pet.getId());
-        	// cascade delete visits
-        	List<Visit> visits = pet.getVisits();
+            Map<String, Object> pet_params = new HashMap<>();
+            pet_params.put("id", pet.getId());
+            // cascade delete visits
+            List<Visit> visits = pet.getVisits();
             for (Visit visit : visits){
-            	Map<String, Object> visit_params = new HashMap<>();
-            	visit_params.put("id", visit.getId());
-            	this.namedParameterJdbcTemplate.update("DELETE FROM visits WHERE id=:id", visit_params);
+                Map<String, Object> visit_params = new HashMap<>();
+                visit_params.put("id", visit.getId());
+                this.namedParameterJdbcTemplate.update("DELETE FROM visits WHERE id=:id", visit_params);
             }
             this.namedParameterJdbcTemplate.update("DELETE FROM pets WHERE id=:id", pet_params);
         }
         this.namedParameterJdbcTemplate.update("DELETE FROM owners WHERE id=:id", owner_params);
-	}
-
-    @Override
-    public Page<Owner> findAll(Pageable pageable) {
-        String sql = "SELECT id, first_name, last_name, address, city, telephone " +
-            "FROM owners ORDER BY last_name LIMIT :limit OFFSET :offset";
-
-        Map<String, Object> params = new HashMap<>();
-        params.put("limit", pageable.getPageSize());
-        params.put("offset", pageable.getOffset());
-
-        List<Owner> owners = namedParameterJdbcTemplate.query(
-            sql,
-            params,
-            BeanPropertyRowMapper.newInstance(Owner.class)
-        );
-
-        owners.forEach(this::loadPetsAndVisits);
-
-        Long total = namedParameterJdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM owners",
-            new HashMap<>(),
-            Long.class
-        );
-
-        return new PageImpl<>(owners, pageable, total);
     }
 
-    @Override
-    public Page<Owner> findByLastNameStartingWith(String lastName, Pageable pageable) {
-        String sql = "SELECT id, first_name, last_name, address, city, telephone " +
-            "FROM owners WHERE last_name LIKE :lastName " +
-            "ORDER BY last_name LIMIT :limit OFFSET :offset";
-
-        Map<String, Object> params = new HashMap<>();
-        params.put("lastName", lastName + "%");
-        params.put("limit", pageable.getPageSize());
-        params.put("offset", pageable.getOffset());
-
-        List<Owner> owners = namedParameterJdbcTemplate.query(
-            sql,
-            params,
-            BeanPropertyRowMapper.newInstance(Owner.class)
-        );
-
-        owners.forEach(this::loadPetsAndVisits);
-
-        Long total = namedParameterJdbcTemplate.queryForObject(
-            "SELECT COUNT(*) FROM owners WHERE last_name LIKE :lastName",
-            Map.of("lastName", lastName + "%"),
-            Long.class
-        );
-
-        return new PageImpl<>(owners, pageable, total);
-    }
 
 }
